@@ -400,6 +400,53 @@
   --quiet-row-hover: var(--color-surface-hover);
   --quiet-row-selected: var(--color-surface-selected);
 
+  /* ---------------------------------------------------------------------
+   * 12 · Glass chrome (Haze-equivalent, see docs/design/HAZE_GLASS_ANDROID.md)
+   * Haze (Compose) blurs a captured source behind chrome; a Tauri WebView
+   * gets the same material from backdrop-filter. Three material tiers mirror
+   * Haze Blur (thin / regular / thick): tint opacity rises with blur so text
+   * on glass keeps AA contrast over arbitrary mail content. Glass is only
+   * for floating chrome (bars, drawer, menus, dialogs, toasts) — content
+   * surfaces stay opaque. Without backdrop-filter support the component
+   * layer falls back to the opaque --ui-surface.
+   * --------------------------------------------------------------------- */
+  --ui-glass-blur-thin: 12px;
+  --ui-glass-blur-regular: 20px;
+  --ui-glass-blur-thick: 28px;
+  --ui-glass-saturate: 160%;
+  --ui-glass-filter-thin: blur(var(--ui-glass-blur-thin)) saturate(var(--ui-glass-saturate));
+  --ui-glass-filter-regular: blur(var(--ui-glass-blur-regular)) saturate(var(--ui-glass-saturate));
+  --ui-glass-filter-thick: blur(var(--ui-glass-blur-thick)) saturate(var(--ui-glass-saturate));
+  --ui-glass-tint-thin: color-mix(in oklab, var(--ui-surface) 66%, transparent);
+  --ui-glass-tint-regular: color-mix(in oklab, var(--ui-surface) 80%, transparent);
+  --ui-glass-tint-thick: color-mix(in oklab, var(--ui-surface) 90%, transparent);
+  --ui-glass-tint-accent: color-mix(in oklab, var(--ui-accent) 88%, transparent);
+  --ui-glass-border: color-mix(in oklab, var(--ui-text) 10%, transparent);
+  --ui-glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.55);
+  --ui-glass-shadow: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.06), 0 12px 32px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.14);
+
+  /* Material 3 shape + touch geometry for the Android surface. */
+  --ui-radius-fab: 16px;
+  --ui-radius-drawer: 16px;
+  --ui-radius-dialog: 24px;
+  --ui-control-height-touch-android: 48px;
+
+  /* Material 3 state layers (hover / pressed) over any surface. */
+  --ui-state-layer-hover: color-mix(in oklab, var(--ui-text) 8%, transparent);
+  --ui-state-layer-pressed: color-mix(in oklab, var(--ui-text) 12%, transparent);
+  --ui-state-layer-accent-pressed: color-mix(in oklab, var(--ui-accent) 16%, transparent);
+
+  /* Material 3 emphasized motion: decelerate for entrances, accelerate for
+     exits; --ui-ease-standard already equals the M3 standard curve. */
+  --ui-motion-screen: 300ms;
+  --ui-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ui-ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ui-animation-dialog-in: glass-dialog-in var(--ui-motion-screen) var(--ui-ease-emphasized-decelerate) both;
+  --ui-animation-scrim-in: glass-scrim-in var(--ui-motion-normal) var(--ui-ease-standard) both;
+  --ui-animation-fab-in: glass-fab-in var(--ui-motion-screen) var(--ui-ease-emphasized-decelerate) both;
+  --ui-transition-glass-chrome: background-color var(--ui-motion-normal) var(--ui-ease-standard), box-shadow var(--ui-motion-normal) var(--ui-ease-standard), border-color var(--ui-motion-normal) var(--ui-ease-standard);
+  --ui-transition-indicator: transform var(--ui-motion-settle) var(--ui-ease-emphasized-decelerate), opacity var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), color var(--ui-motion-fast) var(--ui-ease-standard);
+
 }
 
 /*
@@ -479,4 +526,13 @@
   --ui-shadow-popover: 0 1px 3px oklch(0.05 0 var(--primitive-hue-neutral) / 0.38), 0 6px 18px oklch(0.04 0 var(--primitive-hue-neutral) / 0.43);
   --ui-shadow-float: 0 3px 8px oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.46), 0 22px 52px oklch(0.03 0.01 var(--primitive-hue-neutral) / 0.56);
   --ui-shadow-tooltip: 0 1px 2px oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.52), 0 5px 14px oklch(0.04 0.01 var(--primitive-hue-neutral) / 0.58);
+
+  /* Glass in the dark: slightly deeper tint (blurred mail must not bloom),
+     a fainter top highlight, and a heavier drop shadow. */
+  --ui-glass-tint-thin: color-mix(in oklab, var(--ui-surface) 62%, transparent);
+  --ui-glass-tint-regular: color-mix(in oklab, var(--ui-surface) 76%, transparent);
+  --ui-glass-tint-thick: color-mix(in oklab, var(--ui-surface) 88%, transparent);
+  --ui-glass-border: color-mix(in oklab, var(--ui-text) 14%, transparent);
+  --ui-glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.14);
+  --ui-glass-shadow: 0 2px 6px oklch(0.03 0.01 var(--primitive-hue-neutral) / 0.5), 0 16px 40px oklch(0.02 0.01 var(--primitive-hue-neutral) / 0.55);
 }

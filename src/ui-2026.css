@@ -51,5 +51,9 @@
 /* Consolidated product hierarchy; new features belong to their component styles. */
 @import './styles/product.css';
 
+/* Glass chrome (Haze-equivalent backdrop blur) + Material 3 Android polish.
+ * Refines floating chrome only; content surfaces stay opaque. */
+@import './styles/glass-android.css';
+
 /* Mobile navigation/identity/reader behavior is a shell contract, not polish. */
 @import './styles/mobile-shell-contract.css';

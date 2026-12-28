@@ -1,0 +1,393 @@
+/*
+ * Glass chrome + Material 3 Android polish (glass-android.css)
+ *
+ * The WebView equivalent of chrisbanes/haze: Haze captures a Compose source
+ * (hazeSource) and blurs it behind chrome (hazeBlur / hazeGlass, materials
+ * ultraThin→thick). A Tauri WebView cannot host Compose, so the same
+ * material is built from backdrop-filter: blur + saturate under a
+ * translucent tint, a 1px edge and an inset top highlight (the CSS analogue
+ * of Haze Glass's tint + highlight; refraction has no CSS equivalent and is
+ * intentionally omitted). Full rationale: docs/design/HAZE_GLASS_ANDROID.md.
+ *
+ * Rules kept from Haze and from AGENTS.md:
+ *   - Only floating chrome is glass: mobile top bar, reader bar, mailbox
+ *     drawer, menus/popovers, dialogs, toasts, composer toolbars, FAB.
+ *   - Content (mail rows, reader body, settings pages) stays opaque.
+ *   - Tint opacity is high enough that text on glass keeps AA contrast.
+ *   - No backdrop-filter support → opaque surface, identical layout.
+ *   - Motion is transform/opacity only, M3 emphasized easing, and the
+ *     shared reduced-motion kill switch still applies.
+ *
+ * This sheet loads after product.css; selectors stay at or above the
+ * specificity of the rules they refine, without .app-shell-prefixed copies.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Keyframes (consumed through --ui-animation-* tokens)
+ * ------------------------------------------------------------------ */
+@keyframes glass-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes glass-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes glass-fab-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ------------------------------------------------------------------ *
+ * Floating layers, all viewports: menus, popovers, tooltip, dialog, toast
+ * Opaque fallback first; the @supports block below swaps in the material.
+ * ------------------------------------------------------------------ */
+.context-menu-surface,
+:is(.compact-menu, .compact-dropdown) > div,
+.custom-select-dropdown,
+.search-suggestion-panel,
+.settings-search-popover,
+.label-menu-container,
+.composer-advanced-popover,
+.composer-schedule-picker-popover,
+.composer-send-menu,
+.recipient-suggestions,
+.reader-ai-result,
+.reader-image-context-menu,
+.mobile-search-scope > [data-floating-menu-panel],
+.global-tooltip {
+  border-color: var(--ui-glass-border);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow);
+}
+
+.dialog-backdrop {
+  animation: var(--ui-animation-scrim-in);
+}
+
+/* Exits accelerate away (M3 emphasized-accelerate), entrances decelerate. */
+.message-toast.leaving,
+.message-toast-undo.leaving {
+  animation-timing-function: var(--ui-ease-emphasized-accelerate);
+}
+
+.dialog-card {
+  border: 1px solid var(--ui-glass-border);
+  border-radius: var(--ui-radius-dialog);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow);
+  animation: var(--ui-animation-dialog-in);
+  transform-origin: center;
+}
+
+.message-toast,
+.undo-snackbar {
+  border: 1px solid var(--ui-glass-border);
+  border-radius: var(--ui-radius-fab);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow);
+}
+
+/* Composer floating chrome: header, formatting toolbar and footer are
+ * chrome over the writing surface, so they take the regular material. */
+.composer header,
+.composer .composer-rich-toolbar,
+.composer footer {
+  background: var(--ui-surface);
+  transition: var(--ui-transition-glass-chrome);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .context-menu-surface,
+  :is(.compact-menu, .compact-dropdown) > div,
+  .custom-select-dropdown,
+  .search-suggestion-panel,
+  .settings-search-popover,
+  .label-menu-container,
+  .composer-advanced-popover,
+  .composer-schedule-picker-popover,
+  .composer-send-menu,
+  .recipient-suggestions,
+  .reader-ai-result,
+  .reader-image-context-menu,
+  .mobile-search-scope > [data-floating-menu-panel],
+  .global-tooltip,
+  :root[data-theme="dark"] :is(.compact-menu, .compact-dropdown) > div,
+  :root[data-theme="dark"] .global-tooltip {
+    background: var(--ui-glass-tint-regular);
+    -webkit-backdrop-filter: var(--ui-glass-filter-regular);
+    backdrop-filter: var(--ui-glass-filter-regular);
+  }
+
+  .dialog-backdrop {
+    -webkit-backdrop-filter: var(--ui-glass-filter-thin);
+    backdrop-filter: var(--ui-glass-filter-thin);
+  }
+
+  .dialog-card,
+  .message-toast,
+  .undo-snackbar,
+  :root[data-theme="dark"] .dialog-card,
+  :root[data-theme="dark"] .message-toast,
+  :root[data-theme="dark"] .undo-snackbar {
+    background: var(--ui-glass-tint-thick);
+    -webkit-backdrop-filter: var(--ui-glass-filter-thick);
+    backdrop-filter: var(--ui-glass-filter-thick);
+  }
+
+  .composer header,
+  .composer .composer-rich-toolbar,
+  .composer footer,
+  :root[data-theme="dark"] .composer footer {
+    background: var(--ui-glass-tint-regular);
+    -webkit-backdrop-filter: var(--ui-glass-filter-regular);
+    backdrop-filter: var(--ui-glass-filter-regular);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Mobile / Android (Material 3)
+ * ------------------------------------------------------------------ */
+@media (max-width: 720px) {
+  /* Top app bar floats over the list (M3 scroll-under): the header is taken
+   * out of flow and the scroll container reserves its height as top padding,
+   * so rows genuinely pass beneath the glass while scrolling. Padding steps
+   * follow the header variants (search / refinements / sync bar). */
+  .app-shell.is-mobile-app .mobile-screen-layer--mail > .mobile-inbox-header {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--ui-glass-border);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-glass-highlight);
+    transition: var(--ui-transition-glass-chrome);
+  }
+
+  .app-shell.is-mobile-app .mobile-message-list-panel :is(.message-list, .thread-list) {
+    padding-top: calc(69px + env(safe-area-inset-top));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .app-shell.is-mobile-app .mobile-screen-layer--mail:has(> .mobile-inbox-header--search) .mobile-message-list-panel :is(.message-list, .thread-list) {
+    padding-top: calc(63px + env(safe-area-inset-top));
+  }
+
+  .app-shell.is-mobile-app .mobile-screen-layer--mail:has(.mobile-inbox-refinements) .mobile-message-list-panel :is(.message-list, .thread-list) {
+    padding-top: calc(114px + env(safe-area-inset-top));
+  }
+
+  .app-shell.is-mobile-app .mobile-screen-layer--mail:has(.mobile-inbox-sync-bar, .mobile-inbox-send-status) .mobile-message-list-panel :is(.message-list, .thread-list) {
+    padding-top: calc(105px + env(safe-area-inset-top));
+  }
+
+  /* Reader top bar already sticks inside its scroll surface: glass it. */
+  .app-shell.is-mobile-app .mobile-app-surface .narrow-reader-navigation {
+    border-bottom: 1px solid var(--ui-glass-border);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-glass-highlight);
+    transition: var(--ui-transition-glass-chrome);
+  }
+
+  /* Settings root bar floats over its scroll surface the same way. */
+  .app-shell.is-mobile-app .mobile-settings-root {
+    position: relative;
+  }
+
+  .app-shell.is-mobile-app .mobile-settings-header {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--ui-glass-border);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-glass-highlight);
+    transition: var(--ui-transition-glass-chrome);
+  }
+
+  .app-shell.is-mobile-app .mobile-settings-scroll {
+    padding-top: calc(59px + env(safe-area-inset-top));
+  }
+
+  /* Mailbox drawer: thick glass over the dimmed inbox, M3 trailing radius.
+   * Inner scroll/footer go transparent so the material reads through. */
+  .app-shell.is-mobile-app .mobile-mailbox-sheet {
+    border-radius: 0 var(--ui-radius-drawer) var(--ui-radius-drawer) 0;
+    border-inline-end: 1px solid var(--ui-glass-border);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow);
+  }
+
+  .app-shell.is-mobile-app .mobile-mailbox-scroll {
+    background: transparent;
+  }
+
+  .app-shell.is-mobile-app .mobile-mailbox-footer {
+    border-top: 1px solid var(--ui-glass-border);
+    background: transparent;
+  }
+
+  /* Extended FAB (compose): M3 16px shape, glass-tinted accent, entrance. */
+  .app-shell.is-mobile-app .mobile-bottom-nav > .mobile-bottom-compose {
+    border: 1px solid var(--ui-glass-border);
+    border-radius: var(--ui-radius-fab);
+    background: var(--ui-accent);
+    box-shadow: var(--ui-glass-highlight), var(--ui-glass-shadow);
+    animation: var(--ui-animation-fab-in);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .app-shell.is-mobile-app .mobile-screen-layer--mail > .mobile-inbox-header,
+    .app-shell.is-mobile-app .mobile-app-surface .narrow-reader-navigation,
+    .app-shell.is-mobile-app .mobile-settings-header {
+      background: var(--ui-glass-tint-regular);
+      -webkit-backdrop-filter: var(--ui-glass-filter-regular);
+      backdrop-filter: var(--ui-glass-filter-regular);
+    }
+
+    .app-shell.is-mobile-app .mobile-mailbox-sheet {
+      background: var(--ui-glass-tint-thick);
+      -webkit-backdrop-filter: var(--ui-glass-filter-thick);
+      backdrop-filter: var(--ui-glass-filter-thick);
+    }
+
+    /* Search field is a thinner glass layer nested in the header glass. */
+    .app-shell.is-mobile-app .mobile-search-form {
+      background: var(--ui-glass-tint-thin);
+    }
+
+    .app-shell.is-mobile-app .mobile-bottom-nav > .mobile-bottom-compose {
+      background: var(--ui-glass-tint-accent);
+      -webkit-backdrop-filter: var(--ui-glass-filter-thin);
+      backdrop-filter: var(--ui-glass-filter-thin);
+    }
+  }
+
+  /* M3 touch targets: 48dp minimum on the primary mobile chrome. */
+  .app-shell.is-mobile-app .mobile-header-icon {
+    width: var(--ui-control-height-touch-android);
+    min-width: var(--ui-control-height-touch-android);
+    height: var(--ui-control-height-touch-android);
+    min-height: var(--ui-control-height-touch-android);
+    border-radius: var(--ui-radius-pill);
+  }
+
+  .app-shell.is-mobile-app .mobile-inbox-title {
+    min-height: var(--ui-control-height-touch-android);
+  }
+
+  .app-shell.is-mobile-app .mobile-app-surface .narrow-reader-navigation button {
+    min-width: var(--ui-control-height-touch-android);
+    min-height: var(--ui-control-height-touch-android);
+    border-radius: var(--ui-radius-pill);
+  }
+
+  .app-shell.is-mobile-app .mobile-mailbox-footer button {
+    min-height: var(--ui-control-height-touch-android);
+    border-radius: var(--ui-radius-pill);
+  }
+
+  .app-shell.is-mobile-app .mobile-search-clear {
+    width: var(--ui-control-height-touch-android);
+    min-width: var(--ui-control-height-touch-android);
+    height: var(--ui-control-height-touch-android);
+  }
+
+  /* M3 state layers: pressed feedback is a translucent layer over the
+   * surface (ripple's resting state), never a layout change. */
+  .app-shell.is-mobile-app :is(.mobile-header-icon, .mobile-inbox-title):active {
+    background: var(--ui-state-layer-pressed);
+  }
+
+  .app-shell.is-mobile-app .mobile-mailbox-row {
+    border-radius: var(--ui-radius-pill);
+    transition: var(--ui-transition-indicator);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .app-shell.is-mobile-app .mobile-mailbox-row:hover {
+      background: var(--ui-state-layer-hover);
+    }
+  }
+
+  .app-shell.is-mobile-app .mobile-mailbox-row:active {
+    background: var(--ui-state-layer-accent-pressed);
+  }
+
+  /* Selected destination reads as the M3 navigation indicator pill. */
+  .app-shell.is-mobile-app .mobile-mailbox-row.active {
+    background: var(--ui-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ui-glass-border);
+  }
+
+  /* List rows: pressed state layer + selection fade, content stays opaque. */
+  .app-shell.is-mobile-app .mobile-message-list-panel :is(.message-card, .thread-card) {
+    transition: var(--ui-transition-indicator);
+  }
+
+  .app-shell.is-mobile-app .mobile-message-list-panel :is(.message-card, .thread-card):active {
+    background: var(--ui-state-layer-pressed);
+  }
+
+  /* Filter tabs: the active underline grows from the centre (indicator). */
+  .app-shell.is-mobile-app .mobile-inbox-filter-row > button {
+    transition: var(--ui-transition-indicator);
+  }
+
+  /* Visible keyboard/switch-access focus on glass chrome. */
+  .app-shell.is-mobile-app :is(.mobile-header-icon, .mobile-inbox-title, .mobile-mailbox-row, .mobile-bottom-compose):focus-visible {
+    outline: var(--ui-focus-outline);
+    outline-offset: -2px;
+  }
+}
+
+/* Reduced transparency is the glass analogue of reduced motion: honour it
+ * by returning every glass surface to the opaque fallback. */
+@media (prefers-reduced-transparency: reduce) {
+  .context-menu-surface,
+  :is(.compact-menu, .compact-dropdown) > div,
+  .custom-select-dropdown,
+  .search-suggestion-panel,
+  .settings-search-popover,
+  .label-menu-container,
+  .composer-advanced-popover,
+  .composer-schedule-picker-popover,
+  .composer-send-menu,
+  .recipient-suggestions,
+  .reader-ai-result,
+  .reader-image-context-menu,
+  .mobile-search-scope > [data-floating-menu-panel],
+  .global-tooltip,
+  .dialog-card,
+  .message-toast,
+  .undo-snackbar,
+  .composer header,
+  .composer .composer-rich-toolbar,
+  .composer footer {
+    background: var(--ui-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dialog-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .app-shell.is-mobile-app .mobile-screen-layer--mail > .mobile-inbox-header,
+  .app-shell.is-mobile-app .mobile-app-surface .narrow-reader-navigation,
+  .app-shell.is-mobile-app .mobile-settings-header,
+  .app-shell.is-mobile-app .mobile-mailbox-sheet {
+    background: var(--ui-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .app-shell.is-mobile-app .mobile-bottom-nav > .mobile-bottom-compose {
+    background: var(--ui-accent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
