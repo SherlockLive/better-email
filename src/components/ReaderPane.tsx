@@ -353,6 +353,7 @@ function ReaderPane({
 
   const {
     imagePreview,
+    imagePreviewOrigin,
     imagePreviewZoom,
     imagePreviewScale,
     imagePreviewFit,
@@ -818,6 +819,7 @@ function ReaderPane({
         <Suspense fallback={<DeferredSurface label="正在打开图片预览" />}>
           <ImagePreviewOverlay
             imagePreview={imagePreview}
+            imagePreviewOrigin={imagePreviewOrigin}
             imagePreviewFit={imagePreviewFit}
             imagePreviewZoom={imagePreviewZoom}
             imagePreviewScale={imagePreviewScale}

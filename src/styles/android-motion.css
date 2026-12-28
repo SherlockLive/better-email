@@ -1,0 +1,113 @@
+/*
+ * Android motion additions (android-motion.css)
+ *
+ * The reference behaviours are the ones demonstrated in
+ * mime-mob/AndroidAdvanceAnimation and the Material 3 motion system:
+ *   - ViewAnimationUtils.createCircularReveal → theme switch clip-path reveal
+ *   - ActivityOptions shared-element transition → image thumbnail → preview
+ *   - Material ripple (state layer release) → touch ink on mobile controls
+ *   - AnimatedVectorDrawable state change → thread star pop
+ *
+ * Everything keeps the shared reduced-motion kill switch and uses motion
+ * tokens, so no component gains a new literal duration or easing.
+ */
+
+/* Theme switch: the new palette is revealed from the pressed theme option. */
+@keyframes ui-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--ui-theme-reveal-x, 50vw) var(--ui-theme-reveal-y, 50vh));
+  }
+  to {
+    clip-path: circle(var(--ui-theme-reveal-radius, 150vmax) at var(--ui-theme-reveal-x, 50vw) var(--ui-theme-reveal-y, 50vh));
+  }
+}
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: ui-theme-reveal var(--ui-motion-screen) var(--ui-ease-emphasized-decelerate) both;
+}
+
+/* Material touch ripple. The host only gains clipping while an ink pulse is
+ * alive, so resting geometry and descendants stay unchanged. */
+.ui-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.ui-ripple {
+  position: absolute;
+  top: var(--ui-ripple-y);
+  left: var(--ui-ripple-x);
+  width: var(--ui-ripple-size);
+  height: var(--ui-ripple-size);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  animation: ui-ripple var(--ui-motion-screen) var(--ui-ease-standard) forwards;
+}
+
+@keyframes ui-ripple {
+  0% {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Shared element: the email thumbnail is cloned above the clipped preview
+ * stage, travels to the final image slot, then hands off to the real image. */
+.reader-image-preview-shared-clone {
+  position: fixed;
+  z-index: var(--ui-z-image-preview-shared);
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-reader);
+  object-fit: contain;
+  transform-origin: top left;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@keyframes ui-preview-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-preview-figure-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reader-image-preview-backdrop {
+  animation: ui-preview-backdrop-in var(--ui-motion-normal) var(--ui-ease-standard) both;
+}
+
+.reader-image-preview {
+  animation: ui-preview-figure-in var(--ui-motion-normal) var(--ui-ease-standard) both;
+}
+
+/* AnimatedVectorDrawable-style state change for the thread star. */
+.reader-star-action svg {
+  transform-origin: center;
+}
+
+.reader-star-action.is-starred svg {
+  animation: ui-star-pop var(--ui-motion-settle) var(--ui-ease-emphasized-decelerate) both;
+}
+
+@keyframes ui-star-pop {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}

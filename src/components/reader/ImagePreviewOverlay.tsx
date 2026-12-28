@@ -1,5 +1,5 @@
 import { Button } from '../ui/button';
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Download,
@@ -9,12 +9,13 @@ import {
   ZoomIn,
   ZoomOut,
 } from '../icons';
-import type { PreviewImage } from './useImagePreview';
+import type { PreviewImage, PreviewRect } from './useImagePreview';
 
 type Pan = { x: number; y: number };
 
 type ImagePreviewOverlayProps = {
   imagePreview: PreviewImage;
+  imagePreviewOrigin?: PreviewRect | null;
   imagePreviewFit: boolean;
   imagePreviewZoom: number;
   imagePreviewScale: number;
@@ -42,6 +43,7 @@ type ImagePreviewOverlayProps = {
 
 export default function ImagePreviewOverlay({
   imagePreview,
+  imagePreviewOrigin,
   imagePreviewFit,
   imagePreviewZoom,
   imagePreviewScale,
@@ -73,6 +75,60 @@ export default function ImagePreviewOverlay({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | undefined>();
   const controlsDisabled = imagePreviewLoading || Boolean(imagePreviewError);
+
+  // Android shared-element transition (thumbnail → preview). The clone lives
+  // outside the preview's clipped stage so it can visibly travel from the
+  // email image to the fullscreen slot; the real image takes over at the end.
+  useLayoutEffect(() => {
+    if (imagePreviewLoading || imagePreviewError || !imagePreviewOrigin) return undefined;
+    const image = imagePreviewImageRef.current;
+    if (!image || typeof image.animate !== 'function') return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const finalRect = image.getBoundingClientRect();
+    if (finalRect.width <= 0 || finalRect.height <= 0) return undefined;
+
+    const clone = image.cloneNode(false) as HTMLImageElement;
+    clone.removeAttribute('id');
+    clone.removeAttribute('style');
+    clone.alt = '';
+    clone.setAttribute('aria-hidden', 'true');
+    clone.className = 'reader-image-preview-shared-clone';
+    clone.src = image.currentSrc || image.src;
+    clone.style.left = `${finalRect.left}px`;
+    clone.style.top = `${finalRect.top}px`;
+    clone.style.width = `${finalRect.width}px`;
+    clone.style.height = `${finalRect.height}px`;
+    document.body.appendChild(clone);
+
+    const tokens = getComputedStyle(document.documentElement);
+    const duration = Number.parseFloat(tokens.getPropertyValue('--ui-motion-screen')) || 300;
+    const easing = tokens.getPropertyValue('--ui-ease-emphasized-decelerate').trim()
+      || 'cubic-bezier(0.05, 0.7, 0.1, 1)';
+    const scaleX = imagePreviewOrigin.width / finalRect.width;
+    const scaleY = imagePreviewOrigin.height / finalRect.height;
+    const translateX = imagePreviewOrigin.left - finalRect.left;
+    const translateY = imagePreviewOrigin.top - finalRect.top;
+
+    image.style.visibility = 'hidden';
+    const animation = clone.animate([
+      {
+        transform: `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY})`,
+        opacity: 0.82,
+      },
+      { transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 },
+    ], { duration, easing, fill: 'both' });
+
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      clone.remove();
+      image.style.visibility = '';
+    };
+    animation.addEventListener('finish', cleanup, { once: true });
+    animation.addEventListener('cancel', cleanup, { once: true });
+    return cleanup;
+  }, [imagePreviewLoading, imagePreviewError, imagePreviewOrigin, imagePreviewImageRef]);
 
   async function handleSaveAs() {
     if (saveInProgress.current || controlsDisabled) return;

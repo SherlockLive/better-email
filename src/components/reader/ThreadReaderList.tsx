@@ -172,7 +172,7 @@ function ThreadReaderList({
           </div>
           <div className="reader-action-group reader-message-actions" role="group" aria-label="整理操作">
             <Button variant="inherit" size="auto"
-              className="icon-only-action"
+              className={`icon-only-action reader-star-action${threadStates.actionState.allStarred ? ' is-starred' : ''}`}
               title={threadStates.actionState.allStarred ? '取消整个会话星标' : '添加整个会话星标'}
               aria-label={threadStates.actionState.allStarred ? '取消整个会话星标' : '添加整个会话星标'}
               onClick={() => starEntry && runEntry(starEntry)}

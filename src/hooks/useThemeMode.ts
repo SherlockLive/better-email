@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
@@ -30,7 +30,9 @@ export default function useThemeMode() {
   const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
   const [resolved, setResolved] = useState<ResolvedTheme>(() => resolveTheme(readStoredMode()));
 
-  useEffect(() => {
+  // Layout timing keeps the palette committed before a View Transition
+  // captures the incoming snapshot (theme switch circular reveal).
+  useLayoutEffect(() => {
     const root = document.documentElement;
     let restoreFrame = 0;
     const apply = () => {

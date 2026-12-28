@@ -5,6 +5,7 @@ import { IPC } from '../../ipc/commands';
 import { errorText } from '../../app/errorText';
 
 export type PreviewImage = { src: string; alt: string; attachmentId: number | null };
+export type PreviewRect = { left: number; top: number; width: number; height: number };
 export type AttachmentContextMenu = { attachment: Attachment; x: number; y: number; trigger?: HTMLElement } | null;
 
 const IMAGE_PREVIEW_MIN_ZOOM = 0.25;
@@ -23,6 +24,7 @@ export default function useImagePreview(
   onStatus?: (message: string) => void,
 ) {
   const [imagePreview, setImagePreview] = useState<PreviewImage | null>(null);
+  const [imagePreviewOrigin, setImagePreviewOrigin] = useState<PreviewRect | null>(null);
   const [nativeZoom, setNativeZoom] = useState<number | null>(null);
   const [fitScale, setFitScale] = useState(1);
   const imagePreviewFit = nativeZoom === null;
@@ -75,6 +77,7 @@ export default function useImagePreview(
   const closeImagePreview = useCallback(() => {
     imagePreviewCloseRequestedRef.current = true;
     setImagePreview(null);
+    setImagePreviewOrigin(null);
     setImagePreviewLoading(false);
     setImagePreviewError(null);
     resetImagePreview();
@@ -83,6 +86,10 @@ export default function useImagePreview(
   const openImagePreview = useCallback((image: PreviewImage, focusReturn?: Element | null) => {
     imagePreviewCloseRequestedRef.current = false;
     imagePreviewFocusReturnRef.current = focusReturn instanceof HTMLElement ? focusReturn : null;
+    const bounds = focusReturn instanceof Element ? focusReturn.getBoundingClientRect() : null;
+    setImagePreviewOrigin(bounds && bounds.width > 0 && bounds.height > 0
+      ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }
+      : null);
     setImagePreview(image);
     setFitScale(1);
     setImagePreviewError(null);
@@ -431,6 +438,7 @@ export default function useImagePreview(
 
   return {
     imagePreview,
+    imagePreviewOrigin,
     setImagePreview,
     imagePreviewZoom,
     imagePreviewScale,

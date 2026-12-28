@@ -55,5 +55,8 @@
  * Refines floating chrome only; content surfaces stay opaque. */
 @import './styles/glass-android.css';
 
+/* Android motion additions: circular reveal, shared element, ripple. */
+@import './styles/android-motion.css';
+
 /* Mobile navigation/identity/reader behavior is a shell contract, not polish. */
 @import './styles/mobile-shell-contract.css';

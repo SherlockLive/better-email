@@ -10,6 +10,7 @@ import {
   SettingsSection,
 } from './shared';
 import type { ThemeMode } from '../../hooks/useThemeMode';
+import { runThemeReveal } from '../../app/themeReveal';
 import {
   SETTINGS_APPEARANCE_SECTION_TITLE,
   SETTINGS_THEME_ROW_TITLE,
@@ -43,6 +44,13 @@ export default function AppearanceSettings({
   onThemeModeChange,
 }: AppearanceSettingsProps) {
   const selectedOption = themeOptions.find((option) => option.value === themeMode) ?? themeOptions[0];
+  const selectThemeMode = (mode: ThemeMode, target?: HTMLElement | null) => {
+    const bounds = target?.getBoundingClientRect();
+    const origin = bounds && bounds.width > 0 && bounds.height > 0
+      ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }
+      : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    runThemeReveal(origin, () => onThemeModeChange(mode));
+  };
 
   const handleOptionKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const currentIndex = themeOptions.findIndex((option) => option.value === themeMode);
@@ -69,8 +77,9 @@ export default function AppearanceSettings({
 
     event.preventDefault();
     const nextOption = themeOptions[nextIndex];
-    onThemeModeChange(nextOption.value);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-theme-mode="${nextOption.value}"]`)?.focus();
+    const nextButton = event.currentTarget.querySelector<HTMLButtonElement>(`[data-theme-mode="${nextOption.value}"]`);
+    selectThemeMode(nextOption.value, nextButton);
+    nextButton?.focus();
   };
 
   return (
@@ -104,7 +113,7 @@ export default function AppearanceSettings({
                   aria-label={`${option.label}：${option.description}`}
                   data-theme-mode={option.value}
                   title={option.description}
-                  onClick={() => onThemeModeChange(option.value)}
+                  onClick={(event) => selectThemeMode(option.value, event.currentTarget)}
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{option.label}</span>
